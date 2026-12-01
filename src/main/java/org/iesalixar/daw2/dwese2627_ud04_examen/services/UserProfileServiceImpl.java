@@ -3,8 +3,8 @@ package org.iesalixar.daw2.dwese2627_ud04_examen.services;
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.User;
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.UserProfile;
 import org.iesalixar.daw2.dwese2627_ud04_examen.exceptions.ResourceNotFoundException;
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.UserDAO;
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.UserProfileDAO;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.UserRepository;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.UserProfileRepository;
 import org.iesalixar.daw2.dwese2627_ud04_examen.exceptions.InvalidFileException;
 import org.iesalixar.daw2.dwese2627_ud04_examen.mappers.UserProfileMapper;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.UserProfileFormDTO;
@@ -36,10 +36,10 @@ public class UserProfileServiceImpl implements UserProfileService {
     private static final long MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 
     @Autowired
-    private UserDAO userDAO;
+    private UserRepository userRepository;
 
     @Autowired
-    private UserProfileDAO userProfileDAO;
+    private UserProfileRepository userProfileRepository;
 
     @Autowired
     private FileStorageService fileStorageService;
@@ -63,10 +63,10 @@ public class UserProfileServiceImpl implements UserProfileService {
      */
     @Override
     public UserProfileFormDTO getFormByEmail(String email) {
-        User user = userDAO.findByEmail(email)
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("user", "email", email));
 
-        Optional<UserProfile> profileOpt = userProfileDAO.findByUserId(user.getId());
+        Optional<UserProfile> profileOpt = userProfileRepository.findByUserId(user.getId());
         UserProfile profile = profileOpt.orElse(null);
 
         return UserProfileMapper.toFormDto(user, profile);
@@ -97,11 +97,11 @@ public class UserProfileServiceImpl implements UserProfileService {
         logger.info("Actualizando perfil para userId={}", userId);
 
         // 1) Comprobar que existe el User
-        User user = userDAO.getUserById(userId)
+        User user = userRepository.getUserById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("user", "id", userId));
 
         // 2) Cargar perfil (puede no existir)
-        UserProfile profile = userProfileDAO.findByUserId(userId).orElse(null);
+        UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
         boolean isNew = (profile == null);
 
         // 3) Si hay imagen nueva, validar + guardar + borrar anterior
@@ -139,7 +139,7 @@ public class UserProfileServiceImpl implements UserProfileService {
         }
 
         // 5) Persistir
-        userProfileDAO.save(profile);
+        userProfileRepository.save(profile);
     }
 
     /**

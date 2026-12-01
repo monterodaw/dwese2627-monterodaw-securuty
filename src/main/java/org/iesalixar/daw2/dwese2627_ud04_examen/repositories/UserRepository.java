@@ -1,4 +1,4 @@
-package org.iesalixar.daw2.dwese2627_ud04_examen.daos;
+package org.iesalixar.daw2.dwese2627_ud04_examen.repositories;
 
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.User;
 import org.springframework.data.domain.Page;
@@ -7,7 +7,7 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Optional;
 
-public interface UserDAO {
+public interface UserRepository {
 
     // Listados
     List<User> listAllUsers();

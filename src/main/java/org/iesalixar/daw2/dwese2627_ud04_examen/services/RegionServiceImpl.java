@@ -3,7 +3,7 @@ package org.iesalixar.daw2.dwese2627_ud04_examen.services;
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.Region;
 import org.iesalixar.daw2.dwese2627_ud04_examen.exceptions.DuplicateResourceException;
 import org.iesalixar.daw2.dwese2627_ud04_examen.exceptions.ResourceNotFoundException;
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.RegionDAO;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.RegionRepository;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.RegionCreateDTO;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.RegionDTO;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.RegionDetailDTO;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Regla de negocio: el {@code code} de Region debe ser único.</li>
  * </ul>
  *
- * Además, encapsula el acceso a datos mediante {@link RegionDAO},
+ * Además, encapsula el acceso a datos mediante {@link RegionRepository},
  * y transforma Entities ↔ DTOs usando {@link RegionMapper}.
  * </p>
  *
@@ -48,7 +48,7 @@ public class RegionServiceImpl implements RegionService {
     private static final Logger logger = LoggerFactory.getLogger(RegionServiceImpl.class);
 
     @Autowired
-    private RegionDAO regionDAO;
+    private RegionRepository regionRepository;
 
 
     /**
@@ -61,7 +61,7 @@ public class RegionServiceImpl implements RegionService {
     public Page<RegionDTO> list(Pageable pageable) {
         logger.info("Listing regions with pagination: {}", pageable);
 
-        Page<RegionDTO> regions = regionDAO.findAll(pageable)
+        Page<RegionDTO> regions = regionRepository.findAll(pageable)
                 .map(RegionMapper::toDTO);
 
         logger.info("Retrieved {} regions from a total of {}.",
@@ -82,7 +82,7 @@ public class RegionServiceImpl implements RegionService {
     public RegionUpdateDTO getForEdit(Long id) {
         logger.info("Retrieving region with id: {} for editing.", id);
 
-        Region region = regionDAO.getRegionById(id)
+        Region region = regionRepository.getRegionById(id)
                 .orElseThrow(() -> {
                     logger.warn("Region with id: {} not found.", id);
                     return new ResourceNotFoundException("region", "id", id);
@@ -112,14 +112,14 @@ public class RegionServiceImpl implements RegionService {
         logger.info("Creating a new region with code: {} and name: {}.",
                 dto.getCode(), dto.getName());
 
-        if (regionDAO.existsRegionByCode(dto.getCode())) {
+        if (regionRepository.existsRegionByCode(dto.getCode())) {
             logger.warn("Cannot create region. Code: {} already exists.", dto.getCode());
             throw new DuplicateResourceException("region", "code", dto.getCode());
         }
 
         Region region = RegionMapper.toEntity(dto);
 
-        regionDAO.insertRegion(region);
+        regionRepository.insertRegion(region);
 
         logger.info("Region creation completed for id: {}", region.getId());
     }
@@ -142,13 +142,13 @@ public class RegionServiceImpl implements RegionService {
     public void update(RegionUpdateDTO dto) {
         logger.info("Updating region with id: {}", dto.getId());
 
-        if (regionDAO.existsRegionByCodeAndNotId(dto.getCode(), dto.getId())) {
+        if (regionRepository.existsRegionByCodeAndNotId(dto.getCode(), dto.getId())) {
             logger.warn("Cannot update region with id: {}. Code: {} already exists.",
                     dto.getId(), dto.getCode());
             throw new DuplicateResourceException("region", "code", dto.getCode());
         }
 
-        Region region = regionDAO.getRegionById(dto.getId())
+        Region region = regionRepository.getRegionById(dto.getId())
                 .orElseThrow(() -> {
                     logger.warn("Region with id: {} not found.", dto.getId());
                     return new ResourceNotFoundException("region", "id", dto.getId());
@@ -156,7 +156,7 @@ public class RegionServiceImpl implements RegionService {
 
         RegionMapper.copyToExistingEntity(dto, region);
 
-        regionDAO.updateRegion(region);
+        regionRepository.updateRegion(region);
 
         logger.info("Region update completed for id: {}", region.getId());
     }
@@ -172,12 +172,12 @@ public class RegionServiceImpl implements RegionService {
     public void delete(Long id) {
         logger.info("Deleting region with id: {}", id);
 
-        if (regionDAO.getRegionById(id).isEmpty()) {
+        if (regionRepository.getRegionById(id).isEmpty()) {
             logger.warn("Cannot delete region. Region with id: {} not found.", id);
             throw new ResourceNotFoundException("region", "id", id);
         }
 
-        regionDAO.deleteRegion(id);
+        regionRepository.deleteRegion(id);
 
         logger.info("Region deletion completed for id: {}", id);
     }
@@ -198,7 +198,7 @@ public class RegionServiceImpl implements RegionService {
     public RegionDetailDTO getDetail(Long id) {
         logger.info("Retrieving details for region with id: {}", id);
 
-        Region region = regionDAO.getRegionById(id)
+        Region region = regionRepository.getRegionById(id)
                 .orElseThrow(() -> {
                     logger.warn("Region with id: {} not found.", id);
                     return new ResourceNotFoundException("region", "id", id);

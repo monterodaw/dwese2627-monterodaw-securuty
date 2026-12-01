@@ -1,7 +1,7 @@
 package org.iesalixar.daw2.dwese2627_ud04_examen.services;
 
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.ProvinceDAO;
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.RegionDAO;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.ProvinceRepository;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.RegionRepository;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.*;
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.Province;
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.Region;
@@ -30,7 +30,7 @@ import java.util.List;
  *   <li>Regla de negocio: el {@code code} de Province debe ser único.</li>
  * </ul>
  *
- * Además, encapsula el acceso a datos mediante {@link ProvinceDAO} y {@link RegionDAO},
+ * Además, encapsula el acceso a datos mediante {@link ProvinceRepository} y {@link RegionRepository},
  * y transforma Entities ↔ DTOs usando {@link ProvinceMapper} y {@link RegionMapper}.
  * </p>
  *
@@ -50,10 +50,10 @@ public class ProvinceServiceImpl implements ProvinceService {
     private static final Logger logger = LoggerFactory.getLogger(ProvinceServiceImpl.class);
 
     @Autowired
-    private ProvinceDAO provinceDAO;
+    private ProvinceRepository provinceRepository;
 
     @Autowired
-    private RegionDAO regionDAO;
+    private RegionRepository regionRepository;
 
 
     /**
@@ -66,7 +66,7 @@ public class ProvinceServiceImpl implements ProvinceService {
     public Page<ProvinceDTO> list(Pageable pageable) {
         logger.info("Listing provinces with pagination: {}", pageable);
 
-        Page<ProvinceDTO> provinces = provinceDAO.findAll(pageable)
+        Page<ProvinceDTO> provinces = provinceRepository.findAll(pageable)
                 .map(ProvinceMapper::toDTO);
 
         logger.info("Retrieved {} provinces from a total of {}.",
@@ -88,7 +88,7 @@ public class ProvinceServiceImpl implements ProvinceService {
     public List<RegionDTO> listRegionsForSelect() {
         logger.info("Listing all regions for province selection.");
 
-        List<Region> listRegions = regionDAO.listAllRegions();
+        List<Region> listRegions = regionRepository.listAllRegions();
 
         List<RegionDTO> regions = RegionMapper.toDTOList(listRegions);
 
@@ -109,7 +109,7 @@ public class ProvinceServiceImpl implements ProvinceService {
     public ProvinceUpdateDTO getForEdit(Long id) {
         logger.info("Retrieving province with id: {} for editing.", id);
 
-        Province province = provinceDAO.getProvinceById(id)
+        Province province = provinceRepository.getProvinceById(id)
                 .orElseThrow(() -> {
                     logger.warn("Province with id: {} not found.", id);
                     return new ResourceNotFoundException("province", "id", id);
@@ -139,14 +139,14 @@ public class ProvinceServiceImpl implements ProvinceService {
         logger.info("Creating a new province with code: {} and name: {}.",
                 dto.getCode(), dto.getName());
 
-        if (provinceDAO.existsProvinceByCode(dto.getCode())) {
+        if (provinceRepository.existsProvinceByCode(dto.getCode())) {
             logger.warn("Cannot create province. Code: {} already exists.", dto.getCode());
             throw new DuplicateResourceException("province", "code", dto.getCode());
         }
 
         Province province = ProvinceMapper.toEntity(dto);
 
-        provinceDAO.insertProvince(province);
+        provinceRepository.insertProvince(province);
 
         logger.info("Province creation completed for id: {}", province.getId());
     }
@@ -169,13 +169,13 @@ public class ProvinceServiceImpl implements ProvinceService {
     public void update(ProvinceUpdateDTO dto) {
         logger.info("Updating province with id: {}", dto.getId());
 
-        if (provinceDAO.existsProvinceByCodeAndNotId(dto.getCode(), dto.getId())) {
+        if (provinceRepository.existsProvinceByCodeAndNotId(dto.getCode(), dto.getId())) {
             logger.warn("Cannot update province with id: {}. Code: {} already exists.",
                     dto.getId(), dto.getCode());
             throw new DuplicateResourceException("province", "code", dto.getCode());
         }
 
-        Province province = provinceDAO.getProvinceById(dto.getId())
+        Province province = provinceRepository.getProvinceById(dto.getId())
                 .orElseThrow(() -> {
                     logger.warn("Province with id: {} not found.", dto.getId());
                     return new ResourceNotFoundException("province", "id", dto.getId());
@@ -183,7 +183,7 @@ public class ProvinceServiceImpl implements ProvinceService {
 
         ProvinceMapper.copyToExistingEntity(dto, province);
 
-        provinceDAO.updateProvince(province);
+        provinceRepository.updateProvince(province);
 
         logger.info("Province update completed for id: {}", province.getId());
     }
@@ -199,12 +199,12 @@ public class ProvinceServiceImpl implements ProvinceService {
     public void delete(Long id) {
         logger.info("Deleting province with id: {}", id);
 
-        if (provinceDAO.getProvinceById(id).isEmpty()) {
+        if (provinceRepository.getProvinceById(id).isEmpty()) {
             logger.warn("Cannot delete province. Province with id: {} not found.", id);
             throw new ResourceNotFoundException("province", "id", id);
         }
 
-        provinceDAO.deleteProvince(id);
+        provinceRepository.deleteProvince(id);
 
         logger.info("Province deletion completed for id: {}", id);
     }
@@ -225,7 +225,7 @@ public class ProvinceServiceImpl implements ProvinceService {
     public ProvinceDetailDTO getDetail(Long id) {
         logger.info("Retrieving details for province with id: {}", id);
 
-        Province province = provinceDAO.getProvinceById(id)
+        Province province = provinceRepository.getProvinceById(id)
                 .orElseThrow(() -> {
                     logger.warn("Province with id: {} not found.", id);
                     return new ResourceNotFoundException("province", "id", id);

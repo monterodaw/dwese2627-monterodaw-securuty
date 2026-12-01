@@ -5,8 +5,8 @@ import org.iesalixar.daw2.dwese2627_ud04_examen.entities.Role;
 import org.iesalixar.daw2.dwese2627_ud04_examen.entities.User;
 import org.iesalixar.daw2.dwese2627_ud04_examen.exceptions.DuplicateResourceException;
 import org.iesalixar.daw2.dwese2627_ud04_examen.exceptions.ResourceNotFoundException;
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.UserDAO;
-import org.iesalixar.daw2.dwese2627_ud04_examen.daos.RoleDAO;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.UserRepository;
+import org.iesalixar.daw2.dwese2627_ud04_examen.repositories.RoleRepository;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.UserCreateDTO;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.UserDTO;
 import org.iesalixar.daw2.dwese2627_ud04_examen.dtos.UserDetailDTO;
@@ -36,7 +36,7 @@ import java.util.List;
  *   <li>Aplicación de la política de caducidad de contraseñas.</li>
  * </ul>
  *
- * Además, encapsula el acceso a datos mediante {@link UserDAO} y {@link RoleDAO},
+ * Además, encapsula el acceso a datos mediante {@link UserRepository} y {@link RoleRepository},
  * y transforma Entities ↔ DTOs usando {@link UserMapper}.
  * </p>
  *
@@ -59,10 +59,10 @@ public class UserServiceImpl implements UserService {
     private static final int PASSWORD_EXPIRY_DAYS = 90;
 
     @Autowired
-    private UserDAO userDAO;
+    private UserRepository userRepository;
 
     @Autowired
-    private RoleDAO roleDAO;
+    private RoleRepository roleRepository;
 
 
     /**
@@ -75,7 +75,7 @@ public class UserServiceImpl implements UserService {
     public Page<UserDTO> list(Pageable pageable) {
         logger.info("Listing users with pagination: {}", pageable);
 
-        Page<UserDTO> users = userDAO.findAll(pageable).map(UserMapper::toDTO);
+        Page<UserDTO> users = userRepository.findAll(pageable).map(UserMapper::toDTO);
 
         logger.info("Retrieved {} users from a total of {}.",
                 users.getNumberOfElements(), users.getTotalElements());
@@ -96,7 +96,7 @@ public class UserServiceImpl implements UserService {
     public List<Role> listAllRoles() {
         logger.info("Listing all roles for user selection.");
 
-        List<Role> roles = roleDAO.listAllRoles();
+        List<Role> roles = roleRepository.listAllRoles();
 
         logger.info("Retrieved {} roles for user selection.", roles.size());
 
@@ -115,7 +115,7 @@ public class UserServiceImpl implements UserService {
     public UserUpdateDTO getForEdit(Long id) {
         logger.info("Retrieving user with id: {} for editing.", id);
 
-        User user = userDAO.getUserById(id)
+        User user = userRepository.getUserById(id)
                 .orElseThrow(() -> {
                     logger.warn("User with id: {} not found.", id);
                     return new ResourceNotFoundException("user", "id", id);
@@ -142,7 +142,7 @@ public class UserServiceImpl implements UserService {
     public void create(UserCreateDTO dto) {
         logger.info("Creating a new user.");
 
-        if (userDAO.existsUserByUsername(dto.getEmail())) {
+        if (userRepository.existsUserByUsername(dto.getEmail())) {
             logger.warn("Cannot create user: email already exists.");
             throw new DuplicateResourceException("user", "email", dto.getEmail());
         }
@@ -151,14 +151,14 @@ public class UserServiceImpl implements UserService {
         applyPasswordExpiryPolicy(dto);
 
         // Recuperamos los roles seleccionados en el formulario.
-        HashSet<Role> roles = new HashSet<>(roleDAO.findAllByIdIn(dto.getRoleIds()));
+        HashSet<Role> roles = new HashSet<>(roleRepository.findAllByIdIn(dto.getRoleIds()));
 
         logger.info("Retrieved {} roles for the new user.", roles.size());
 
         // Transformamos el DTO en una entidad incluyendo sus roles.
         User user = UserMapper.toEntity(dto, roles);
 
-        userDAO.insertUser(user);
+        userRepository.insertUser(user);
 
         logger.info("User creation completed for id: {}", user.getId());
     }
@@ -182,12 +182,12 @@ public class UserServiceImpl implements UserService {
     public void update(UserUpdateDTO dto) {
         logger.info("Updating user with id: {}", dto.getId());
 
-        if (userDAO.existsUserByUsernameAndNotId(dto.getEmail(), dto.getId())) {
+        if (userRepository.existsUserByUsernameAndNotId(dto.getEmail(), dto.getId())) {
             logger.warn("Cannot update user with id: {}. Email already exists.", dto.getId());
             throw new DuplicateResourceException("user", "email", dto.getEmail());
         }
 
-        User user = userDAO.getUserById(dto.getId())
+        User user = userRepository.getUserById(dto.getId())
                 .orElseThrow(() -> {
                     logger.warn("User with id: {} not found.", dto.getId());
                     return new ResourceNotFoundException("user", "id", dto.getId());
@@ -197,14 +197,14 @@ public class UserServiceImpl implements UserService {
         applyPasswordExpiryPolicy(dto);
 
         // Recuperamos los roles seleccionados en el formulario.
-        HashSet<Role> roles = new HashSet<>(roleDAO.findAllByIdIn(dto.getRoleIds()));
+        HashSet<Role> roles = new HashSet<>(roleRepository.findAllByIdIn(dto.getRoleIds()));
 
         logger.info("Retrieved {} roles for user with id: {}", roles.size(), dto.getId());
 
         // Actualizamos los datos de la entidad existente.
         UserMapper.copyToExistingEntity(dto, user, roles);
 
-        userDAO.updateUser(user);
+        userRepository.updateUser(user);
 
         logger.info("User update completed for id: {}", user.getId());
     }
@@ -220,12 +220,12 @@ public class UserServiceImpl implements UserService {
     public void delete(Long id) {
         logger.info("Deleting user with id: {}", id);
 
-        if (userDAO.getUserById(id).isEmpty()) {
+        if (userRepository.getUserById(id).isEmpty()) {
             logger.warn("Cannot delete user. User with id: {} not found.", id);
             throw new ResourceNotFoundException("user", "id", id);
         }
 
-        userDAO.deleteUser(id);
+        userRepository.deleteUser(id);
 
         logger.info("User deletion completed for id: {}", id);
     }
@@ -242,7 +242,7 @@ public class UserServiceImpl implements UserService {
     public UserDetailDTO getDetail(Long id) {
         logger.info("Retrieving details for user with id: {}", id);
 
-        User user = userDAO.getUserById(id)
+        User user = userRepository.getUserById(id)
                 .orElseThrow(() -> {
                     logger.warn("User with id: {} not found.", id);
                     return new ResourceNotFoundException("user", "id", id);
