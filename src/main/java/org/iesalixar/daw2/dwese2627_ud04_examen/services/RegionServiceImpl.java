@@ -17,30 +17,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Implementación del servicio de Regions.
- * <p>
- * Centraliza la lógica de negocio y los casos de uso relacionados con {@code Region}:
- * <ul>
- *   <li>Listado paginado.</li>
- *   <li>Alta / edición / borrado.</li>
- *   <li>Detalle de la región con sus provincias asociadas.</li>
- *   <li>Regla de negocio: el {@code code} de Region debe ser único.</li>
- * </ul>
- *
- * Además, encapsula el acceso a datos mediante {@link RegionRepository},
- * y transforma Entities ↔ DTOs usando {@link RegionMapper}.
- * </p>
- *
- * <p>
- * Este diseño facilita que el Controller MVC se limite a:
- * <ul>
- *   <li>Validar formularios.</li>
- *   <li>Gestionar Model/RedirectAttributes.</li>
- *   <li>Traducir excepciones semánticas a mensajes (o a HTTP en REST).</li>
- * </ul>
- * </p>
- */
 @Service
 @Transactional
 public class RegionServiceImpl implements RegionService {
@@ -50,13 +26,6 @@ public class RegionServiceImpl implements RegionService {
     @Autowired
     private RegionRepository regionRepository;
 
-
-    /**
-     * Devuelve un listado paginado de regiones.
-     *
-     * @param pageable paginación y ordenación
-     * @return página de {@link RegionDTO}
-     */
     @Override
     public Page<RegionDTO> list(Pageable pageable) {
         logger.info("Listing regions with pagination: {}", pageable);
@@ -70,19 +39,11 @@ public class RegionServiceImpl implements RegionService {
         return regions;
     }
 
-
-    /**
-     * Obtiene los datos necesarios para editar una región.
-     *
-     * @param id id de la región
-     * @return DTO de edición
-     * @throws ResourceNotFoundException si no existe la región
-     */
     @Override
     public RegionUpdateDTO getForEdit(Long id) {
         logger.info("Retrieving region with id: {} for editing.", id);
 
-        Region region = regionRepository.getRegionById(id)
+        Region region = regionRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Region with id: {} not found.", id);
                     return new ResourceNotFoundException("region", "id", id);
@@ -95,60 +56,34 @@ public class RegionServiceImpl implements RegionService {
         return dto;
     }
 
-
-    /**
-     * Crea una nueva región.
-     * <p>
-     * Regla principal:
-     * <ul>
-     *   <li>{@code code} debe ser único.</li>
-     * </ul>
-     *
-     * @param dto datos del formulario
-     * @throws DuplicateResourceException si el código ya existe
-     */
     @Override
     public void create(RegionCreateDTO dto) {
         logger.info("Creating a new region with code: {} and name: {}.",
                 dto.getCode(), dto.getName());
 
-        if (regionRepository.existsRegionByCode(dto.getCode())) {
+        if (regionRepository.existsByCode(dto.getCode())) {
             logger.warn("Cannot create region. Code: {} already exists.", dto.getCode());
             throw new DuplicateResourceException("region", "code", dto.getCode());
         }
 
         Region region = RegionMapper.toEntity(dto);
 
-        regionRepository.insertRegion(region);
+        regionRepository.save(region);
 
         logger.info("Region creation completed for id: {}", region.getId());
     }
 
-
-    /**
-     * Actualiza una región existente.
-     * <p>
-     * Reglas aplicadas:
-     * <ul>
-     *   <li>El {@code code} debe seguir siendo único (ignorando la propia entidad).</li>
-     *   <li>La región debe existir.</li>
-     * </ul>
-     *
-     * @param dto datos del formulario de edición
-     * @throws DuplicateResourceException si el código ya lo usa otra región
-     * @throws ResourceNotFoundException si no existe la región a actualizar
-     */
     @Override
     public void update(RegionUpdateDTO dto) {
         logger.info("Updating region with id: {}", dto.getId());
 
-        if (regionRepository.existsRegionByCodeAndNotId(dto.getCode(), dto.getId())) {
+        if (regionRepository.existsByCodeAndIdNot(dto.getCode(), dto.getId())) {
             logger.warn("Cannot update region with id: {}. Code: {} already exists.",
                     dto.getId(), dto.getCode());
             throw new DuplicateResourceException("region", "code", dto.getCode());
         }
 
-        Region region = regionRepository.getRegionById(dto.getId())
+        Region region = regionRepository.findById(dto.getId())
                 .orElseThrow(() -> {
                     logger.warn("Region with id: {} not found.", dto.getId());
                     return new ResourceNotFoundException("region", "id", dto.getId());
@@ -156,49 +91,31 @@ public class RegionServiceImpl implements RegionService {
 
         RegionMapper.copyToExistingEntity(dto, region);
 
-        regionRepository.updateRegion(region);
+        regionRepository.save(region);
 
         logger.info("Region update completed for id: {}", region.getId());
     }
 
-
-    /**
-     * Elimina una región por id.
-     *
-     * @param id id de la región
-     * @throws ResourceNotFoundException si no existe
-     */
     @Override
     public void delete(Long id) {
         logger.info("Deleting region with id: {}", id);
 
-        if (regionRepository.getRegionById(id).isEmpty()) {
+        if (!regionRepository.existsById(id)) {
             logger.warn("Cannot delete region. Region with id: {} not found.", id);
             throw new ResourceNotFoundException("region", "id", id);
         }
 
-        regionRepository.deleteRegion(id);
+        regionRepository.deleteById(id);
 
         logger.info("Region deletion completed for id: {}", id);
     }
 
-
-    /**
-     * Devuelve el detalle de una región con sus provincias asociadas.
-     * <p>
-     * La transformación de la entidad a DTO se realiza dentro de la
-     * transacción del servicio, permitiendo acceder a sus relaciones
-     * aunque estén configuradas con carga perezosa (LAZY).
-     *
-     * @param id id de la región
-     * @return DTO de detalle
-     * @throws ResourceNotFoundException si no existe la región
-     */
     @Override
+    @Transactional(readOnly = true)
     public RegionDetailDTO getDetail(Long id) {
         logger.info("Retrieving details for region with id: {}", id);
 
-        Region region = regionRepository.getRegionById(id)
+        Region region = regionRepository.findByIdWithProvinces(id)
                 .orElseThrow(() -> {
                     logger.warn("Region with id: {} not found.", id);
                     return new ResourceNotFoundException("region", "id", id);

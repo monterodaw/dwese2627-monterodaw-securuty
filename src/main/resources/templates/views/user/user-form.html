@@ -37,20 +37,6 @@
                      class="text-danger"
                      th:errors="*{email}"></div>
             </div>
-
-            <!-- Password (no enmascarada, CRUD normal) -->
-            <div class="mb-3">
-                <label for="passwordHash" class="form-label"
-                       th:text="#{msg.user-form.passwordHash}"></label>
-                <input type="text"
-                       id="passwordHash"
-                       th:field="*{passwordHash}"
-                       class="form-control" />
-                <div th:if="${#fields.hasErrors('passwordHash')}"
-                     class="text-danger"
-                     th:errors="*{passwordHash}"></div>
-            </div>
-
             <!-- Roles (multi-select obligatorio) -->
             <div class="mb-3">
                 <label for="roles" class="form-label"

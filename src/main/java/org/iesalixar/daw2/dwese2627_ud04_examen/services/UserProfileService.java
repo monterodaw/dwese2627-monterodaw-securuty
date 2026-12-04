@@ -8,5 +8,5 @@ public interface UserProfileService {
 
     UserProfileFormDTO getFormByEmail(String email);
 
-    void updateProfile(UserProfileFormDTO profileDto, MultipartFile profileImageFile);
+    void updateProfile(String email,UserProfileFormDTO profileDto, MultipartFile profileImageFile);
 }

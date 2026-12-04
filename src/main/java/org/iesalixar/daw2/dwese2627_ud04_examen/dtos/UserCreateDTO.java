@@ -30,10 +30,6 @@ public class UserCreateDTO {
     private String email;
 
 
-    @NotBlank(message = "{msg.user.passwordHash.notblank}")
-    @Size(min = 8, max = 500, message = "{msg.user.passwordHash.size}")
-    private String passwordHash;
-
 
     @NotNull(message = "{msg.user.active.notnull}")
     private boolean active = Boolean.TRUE;

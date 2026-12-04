@@ -50,18 +50,6 @@
                     </a>
                 </th>
 
-                <!-- Password hash -->
-                <th th:with="
-                    order=${page.sort.getOrderFor('passwordHash')},
-                    dir=${order != null ? order.direction.name().toLowerCase() : 'asc'},
-                    nextDir=${dir == 'asc' ? 'desc' : 'asc'}">
-                    <a class="text-decoration-none"
-                       th:href="@{/users(page=${page.number}, size=${page.size}, sort=${'passwordHash,' + nextDir})}">
-                        <span th:text="#{msg.user-list.col.passwordHash}"></span>
-                        <span class="ms-1" th:if="${order != null}" th:text="${dir == 'asc'} ? '▲' : '▼'"></span>
-                    </a>
-                </th>
-
                 <!-- Active -->
                 <th th:with="
                     order=${page.sort.getOrderFor('active')},
