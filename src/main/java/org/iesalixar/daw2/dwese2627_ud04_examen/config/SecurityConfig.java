@@ -1,5 +1,7 @@
 package org.iesalixar.daw2.dwese2627_ud04_examen.config;
 
+import org.iesalixar.daw2.dwese2627_ud04_examen.handlers.CustomOAuth2FailureHandler;
+import org.iesalixar.daw2.dwese2627_ud04_examen.handlers.CustomOAuth2SuccessHandler;
 import org.iesalixar.daw2.dwese2627_ud04_examen.services.CustomUserDetailsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,12 +13,8 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -32,6 +30,13 @@ public class SecurityConfig {
 
     @Autowired
     private CustomUserDetailsService customUserDetailsService;
+
+    @Autowired
+    private CustomOAuth2SuccessHandler customOAuth2SuccessHandler;
+
+    @Autowired
+    private CustomOAuth2FailureHandler customOAuth2FailureHandler;
+
     /**
      * Configura el filtro de seguridad para las solicitudes HTTP, especificando las
      * rutas permitidas y los roles necesarios para acceder a diferentes endpoints.
@@ -43,9 +48,6 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         logger.info("Entrando en el método securityFilterChain");
-
-
-
 
         // Configuración de seguridad
         http
@@ -67,21 +69,24 @@ public class SecurityConfig {
                             .defaultSuccessUrl("/")
                             .permitAll();
                 })
-
+                .oauth2Login(oauth2 -> {
+                    logger.debug("Configurando login con OAuth2");
+                    oauth2
+                            .loginPage("/login")                             // Reutiliza la página de inicio de sesión personalizada
+                            .successHandler(customOAuth2SuccessHandler)      // Usa el Success Handler personalizado
+                            .failureHandler(customOAuth2FailureHandler);     // Handler para fallo en autenticación
+                })
                 .sessionManagement(session -> {
                     logger.debug("Configurando política de gestión de sesiones");
                     // Usa sesiones cuando sea necesario
                     session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
                 });
 
-
-
-
         logger.info("Saliendo del método securityFilterChain");
         return http.build();
     }
 
-     /**
+    /**
      * Provider de autenticación basado en DAO.
      *
      * <p>Usa el {@link CustomUserDetailsService} para localizar usuarios en BD y el
@@ -100,10 +105,6 @@ public class SecurityConfig {
         return provider;
     }
 
-
-
-
-
     /**
      * Configura el codificador de contraseñas para cifrar las contraseñas de los usuarios
      * utilizando BCrypt.
@@ -118,4 +119,3 @@ public class SecurityConfig {
         return encoder;
     }
 }
-

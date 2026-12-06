@@ -102,6 +102,7 @@ public class UserProfileController {
                                 BindingResult result,
                                 @RequestParam(value = "profileImageFile", required = false) MultipartFile profileImageFile,
                                 RedirectAttributes redirectAttributes,
+                                Locale locale,
                                 Principal principal) {
         String email = principal.getName();
         logger.info("Actualizando perfil para email={}", email);
