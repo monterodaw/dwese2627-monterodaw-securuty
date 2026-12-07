@@ -16,6 +16,10 @@
         <!-- Título -->
         <h1 th:text="#{spring.security.ui.login.title}"></h1>
 
+        <div th:if="${successMessage}" class="alert alert-success">
+            <p th:text="${successMessage}"></p>
+        </div>
+
         <div th:if="${errorMessage}" class="alert alert-danger">
             <p th:text="${errorMessage}"></p>
         </div>
@@ -83,7 +87,7 @@ w-100">
                    th:text="#{spring.security.ui.login.register}"></a>
 
 
-                <a th:href="@{/forgot-password}" class="btn btn-link p-0"
+                <a th:href="@{/auth/forgot-password}" class="btn btn-link p-0"
                    th:text="#{spring.security.ui.login.forgot}"></a>
             </div>
 
