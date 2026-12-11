@@ -146,7 +146,6 @@
             <tr th:each="user : ${page.content}">
                 <td th:text="${user.id}"></td>
                 <td th:text="${user.email}"></td>
-                <td th:text="${user.passwordHash}"></td>
                 <td th:text="${user.active}"></td>
                 <td th:text="${user.accountNonLocked}"></td>
                 <td th:text="${user.lastPasswordChange}"></td>
